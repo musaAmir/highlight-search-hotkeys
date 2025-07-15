@@ -1,93 +1,116 @@
-var background = chrome.extension.getBackgroundPage();
+document.addEventListener('DOMContentLoaded', function() {
+    // --- UI Elements ---
+    const search1Input = document.getElementById("search1");
+    const search2Input = document.getElementById("search2");
+    const search3Input = document.getElementById("search3");
+    const search4Input = document.getElementById("search4");
+    const openNewTabCheckbox = document.getElementById("openNewTab");
+    const openOnLeftCheckbox = document.getElementById("openOnLeft");
+    const openInBackgroundCheckbox = document.getElementById("openInBackground");
+    const openURLDirectlyCheckbox = document.getElementById("openURLDirectly");
+    const copyLinkOnHoverCheckbox = document.getElementById("copyLinkOnHover");
+    const defaultsButton = document.getElementById("Defaults");
+    const shortcutsLink = document.getElementById('shortcutsLink');
+    const openOnLeftLabel = document.getElementById("openOnLeftLabel");
+    const openInBackgroundLabel = document.getElementById("openInBackgroundLabel");
 
-document.addEventListener('DOMContentLoaded', function()
-{
-	var eventNewTabChecked = new Event("change");
+    // --- Functions ---
 
-	// Get current hotkeys for displaying on the page
-	chrome.commands.getAll(function(commands)
-	{
-		document.getElementById("shortcut1").textContent = commands[1].shortcut;
-		document.getElementById("shortcut2").textContent = commands[2].shortcut;
-		document.getElementById("shortcut3").textContent = commands[3].shortcut;
-		document.getElementById("shortcut4").textContent = commands[4].shortcut;
-	});
+    function getDefaultSettings() {
+        return {
+            "search1": "https://www.google.com/search?q=",
+            "search2": "https://en.wikipedia.org/wiki/Special:Search/",
+            "search3": "https://www.google.com/search?&tbm=isch&q=",
+            "search4": "https://www.youtube.com/results?search_query=",
+            "openNewTab": true,
+            "openOnLeft": false,
+            "openInBackground": false,
+            "openURLDirectly": false,
+            "copyLinkOnHover": true
+        };
+    }
 
+    // Toggles the disabled state of sub-options for "Open in new tab"
+    function enableNewTabSettings() {
+        const isNewTabEnabled = openNewTabCheckbox.checked;
+        openOnLeftCheckbox.disabled = !isNewTabEnabled;
+        openInBackgroundCheckbox.disabled = !isNewTabEnabled;
+        openOnLeftLabel.classList.toggle("disabled", !isNewTabEnabled);
+        openInBackgroundLabel.classList.toggle("disabled", !isNewTabEnabled);
+    }
 
-	// Populate options page with current values
-	document.getElementById("search1").value = background.dict["search1"];
-	document.getElementById("search2").value = background.dict["search2"];
-	document.getElementById("search3").value = background.dict["search3"];
-	document.getElementById("search4").value = background.dict["search4"];
-	document.getElementById("openNewTab").checked = background.dict["openNewTab"];
-	document.getElementById("openOnLeft").checked = background.dict["openOnLeft"];
-	document.getElementById("openInBackground").checked = background.dict["openInBackground"];
-	document.getElementById("openURLDirectly").checked = background.dict["openURLDirectly"];
-	document.getElementById("openNewTab").dispatchEvent(eventNewTabChecked);
-	enableNewTabSettings();
+    // Saves all current settings from the form to chrome.storage
+    function saveSettings() {
+        const settings = {
+            "search1": search1Input.value,
+            "search2": search2Input.value,
+            "search3": search3Input.value,
+            "search4": search4Input.value,
+            "openNewTab": openNewTabCheckbox.checked,
+            "openOnLeft": openOnLeftCheckbox.checked,
+            "openInBackground": openInBackgroundCheckbox.checked,
+            "openURLDirectly": openURLDirectlyCheckbox.checked,
+            "copyLinkOnHover": copyLinkOnHoverCheckbox.checked
+        };
+        chrome.storage.sync.set({ 'dict': settings });
+    }
 
-	// Get default values if Defaults button is clicked
-	document.getElementById("Defaults").addEventListener("click", defaults, false);
+    // Populates the form with settings
+    function populateOptions(settings) {
+        search1Input.value = settings.search1;
+        search2Input.value = settings.search2;
+        search3Input.value = settings.search3;
+        search4Input.value = settings.search4;
+        openNewTabCheckbox.checked = settings.openNewTab;
+        openOnLeftCheckbox.checked = settings.openOnLeft;
+        openInBackgroundCheckbox.checked = settings.openInBackground;
+        openURLDirectlyCheckbox.checked = settings.openURLDirectly;
+        copyLinkOnHoverCheckbox.checked = settings.copyLinkOnHover;
+        enableNewTabSettings();
+    }
+    
+    // --- Event Listeners ---
 
-	function defaults()
-	{
-		defaultSettings = background.getDefaultSettings();
-		document.getElementById("search1").value = defaultSettings.search1;
-		document.getElementById("search2").value = defaultSettings.search2;
-		document.getElementById("search3").value = defaultSettings.search3;
-		document.getElementById("search4").value = defaultSettings.search4;
-		document.getElementById("openNewTab").checked = defaultSettings.openNewTab;
-		document.getElementById("openOnLeft").checked = defaultSettings.openOnLeft;
-		document.getElementById("openInBackground").checked = defaultSettings.openInBackground;
-		document.getElementById("openURLDirectly").checked = defaultSettings.openURLDirectly;
-		document.getElementById("openNewTab").dispatchEvent(eventNewTabChecked);
-	}
+    // Restore Defaults
+    defaultsButton.addEventListener("click", () => {
+        const defaultSettings = getDefaultSettings();
+        populateOptions(defaultSettings);
+        saveSettings(); // Save defaults immediately
+    });
 
-	// Link to Chrome extensions page
-	document.getElementById('shortcutsLink').addEventListener('click', function()
-	{
-		chrome.tabs.update(
-		{
-			url: 'chrome://extensions/shortcuts'
-		});
-		window.close();
-	});
+    // Link to Chrome extensions page
+    shortcutsLink.addEventListener('click', () => {
+        chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+        window.close();
+    });
 
-	// Save settings when closing options page
-	addEventListener("unload", function(event)
-	{
-		background.dict["search1"] = document.getElementById("search1").value;
-		background.dict["search2"] = document.getElementById("search2").value;
-		background.dict["search3"] = document.getElementById("search3").value;
-		background.dict["search4"] = document.getElementById("search4").value;
-		background.dict["openNewTab"] = document.getElementById("openNewTab").checked;
-		background.dict["openOnLeft"] = document.getElementById("openOnLeft").checked;
-		background.dict["openInBackground"] = document.getElementById("openInBackground").checked;
-		background.dict["openURLDirectly"] = document.getElementById("openURLDirectly").checked;
-		background.chrome.storage.sync.set(
-		{
-			'dict': background.dict
-		});
-	}, true);
+    // Enable/disable sub-options when "Open in new tab" is toggled
+    openNewTabCheckbox.addEventListener("change", enableNewTabSettings);
 
-	document.getElementById("openNewTab").addEventListener("change", enableNewTabSettings, false);
+    // Add event listeners to all inputs to save settings on change
+    const inputs = [
+        search1Input, search2Input, search3Input, search4Input,
+        openNewTabCheckbox, openOnLeftCheckbox, openInBackgroundCheckbox,
+        openURLDirectlyCheckbox, copyLinkOnHoverCheckbox
+    ];
+    inputs.forEach(input => {
+        const eventType = input.type === 'checkbox' ? 'change' : 'input';
+        input.addEventListener(eventType, saveSettings);
+    });
 
-	function enableNewTabSettings()
-	{
-		if (document.getElementById("openNewTab").checked == true)
-		{
-			document.getElementById("openOnLeft").disabled = false;
-			document.getElementById("openOnLeftLabel").className = "";
-			document.getElementById("openInBackground").disabled = false;
-			document.getElementById("openInBackgroundLabel").className = "";
-		}
-		else
-		{
-			document.getElementById("openOnLeft").disabled = true;
-			document.getElementById("openOnLeftLabel").className = "disabled";
-			document.getElementById("openInBackground").disabled = true;
-			document.getElementById("openInBackgroundLabel").className = "disabled";
-		}
-	}
+    // --- Initial Load ---
 
+    // Get current hotkeys for displaying on the page
+    chrome.commands.getAll(commands => {
+        document.getElementById("shortcut1").textContent = commands.find(c => c.name === 'search1')?.shortcut || 'N/A';
+        document.getElementById("shortcut2").textContent = commands.find(c => c.name === 'search2')?.shortcut || 'N/A';
+        document.getElementById("shortcut3").textContent = commands.find(c => c.name === 'search3')?.shortcut || 'N/A';
+        document.getElementById("shortcut4").textContent = commands.find(c => c.name === 'search4')?.shortcut || 'N/A';
+    });
+
+    // Get stored settings and populate the options page
+    chrome.storage.sync.get('dict', storageData => {
+        const settings = storageData.dict || getDefaultSettings();
+        populateOptions(settings);
+    });
 });
