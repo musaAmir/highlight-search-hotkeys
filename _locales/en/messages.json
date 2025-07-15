@@ -1,10 +1,10 @@
 {
    "name": {
-      "message": "Hotkeys for Search",
+      "message": "Highlight Search Hotkeys",
       "description": "The name of the extension."
    },
    "description": {
-      "message": "Perform a search for selected text using keyboard shortcuts.",
+      "message": "Quick search highlights with hotkeys",
       "description": "The global description of the extension."
    }
 }
