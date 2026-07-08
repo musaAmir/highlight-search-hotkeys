@@ -9,10 +9,15 @@ document.addEventListener('DOMContentLoaded', function() {
     const openInBackgroundCheckbox = document.getElementById("openInBackground");
     const openURLDirectlyCheckbox = document.getElementById("openURLDirectly");
     const copyLinkOnHoverCheckbox = document.getElementById("copyLinkOnHover");
+    const copyCurrentUrlHotkeyCheckbox = document.getElementById("copyCurrentUrlHotkey");
     const defaultsButton = document.getElementById("Defaults");
     const shortcutsLink = document.getElementById('shortcutsLink');
     const openOnLeftLabel = document.getElementById("openOnLeftLabel");
     const openInBackgroundLabel = document.getElementById("openInBackgroundLabel");
+    const exportSettingsButton = document.getElementById("exportSettings");
+    const importSettingsButton = document.getElementById("importSettings");
+    const settingsJsonTextarea = document.getElementById("settingsJson");
+    const importExportStatus = document.getElementById("importExportStatus");
 
     // --- Functions ---
 
@@ -26,7 +31,8 @@ document.addEventListener('DOMContentLoaded', function() {
             "openOnLeft": false,
             "openInBackground": false,
             "openURLDirectly": false,
-            "copyLinkOnHover": true
+            "copyLinkOnHover": true,
+            "copyCurrentUrlHotkey": true
         };
     }
 
@@ -50,7 +56,8 @@ document.addEventListener('DOMContentLoaded', function() {
             "openOnLeft": openOnLeftCheckbox.checked,
             "openInBackground": openInBackgroundCheckbox.checked,
             "openURLDirectly": openURLDirectlyCheckbox.checked,
-            "copyLinkOnHover": copyLinkOnHoverCheckbox.checked
+            "copyLinkOnHover": copyLinkOnHoverCheckbox.checked,
+            "copyCurrentUrlHotkey": copyCurrentUrlHotkeyCheckbox.checked
         };
         chrome.storage.sync.set({ 'dict': settings });
     }
@@ -66,7 +73,57 @@ document.addEventListener('DOMContentLoaded', function() {
         openInBackgroundCheckbox.checked = settings.openInBackground;
         openURLDirectlyCheckbox.checked = settings.openURLDirectly;
         copyLinkOnHoverCheckbox.checked = settings.copyLinkOnHover;
+        copyCurrentUrlHotkeyCheckbox.checked = settings.copyCurrentUrlHotkey;
         enableNewTabSettings();
+    }
+
+    function setImportExportStatus(message) {
+        if (!importExportStatus) return;
+        importExportStatus.textContent = message || "";
+    }
+
+    function exportSettings() {
+        chrome.storage.sync.get('dict', storageData => {
+            const settings = storageData.dict || getDefaultSettings();
+            const json = JSON.stringify(settings, null, 2);
+            settingsJsonTextarea.value = json;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(json)
+                    .then(() => setImportExportStatus("Settings copied to clipboard."))
+                    .catch(() => setImportExportStatus("Settings ready in the text area."));
+            } else {
+                setImportExportStatus("Settings ready in the text area.");
+            }
+        });
+    }
+
+    function importSettings() {
+        const raw = settingsJsonTextarea.value.trim();
+        if (!raw) {
+            setImportExportStatus("Paste settings JSON before importing.");
+            return;
+        }
+
+        let parsed;
+        try {
+            parsed = JSON.parse(raw);
+        } catch (e) {
+            setImportExportStatus("Invalid JSON. Please check and try again.");
+            return;
+        }
+
+        if (typeof parsed !== "object" || parsed === null) {
+            setImportExportStatus("Invalid settings format.");
+            return;
+        }
+
+        const mergedSettings = Object.assign(getDefaultSettings(), parsed);
+
+        chrome.storage.sync.set({ 'dict': mergedSettings }, () => {
+            populateOptions(mergedSettings);
+            setImportExportStatus("Settings imported successfully.");
+        });
     }
     
     // --- Event Listeners ---
@@ -91,12 +148,20 @@ document.addEventListener('DOMContentLoaded', function() {
     const inputs = [
         search1Input, search2Input, search3Input, search4Input,
         openNewTabCheckbox, openOnLeftCheckbox, openInBackgroundCheckbox,
-        openURLDirectlyCheckbox, copyLinkOnHoverCheckbox
+        openURLDirectlyCheckbox, copyLinkOnHoverCheckbox, copyCurrentUrlHotkeyCheckbox
     ];
     inputs.forEach(input => {
         const eventType = input.type === 'checkbox' ? 'change' : 'input';
         input.addEventListener(eventType, saveSettings);
     });
+
+    if (exportSettingsButton) {
+        exportSettingsButton.addEventListener("click", exportSettings);
+    }
+
+    if (importSettingsButton) {
+        importSettingsButton.addEventListener("click", importSettings);
+    }
 
     // --- Initial Load ---
 
@@ -110,7 +175,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Get stored settings and populate the options page
     chrome.storage.sync.get('dict', storageData => {
-        const settings = storageData.dict || getDefaultSettings();
+        // Merge so settings added in newer versions get their defaults
+        const settings = Object.assign(getDefaultSettings(), storageData.dict);
         populateOptions(settings);
     });
 });

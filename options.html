@@ -52,10 +52,25 @@
             <input type="checkbox" id="copyLinkOnHover">
             <label for="copyLinkOnHover">Copy link on hover (Cmd/Ctrl+C)</label>
         </div>
+
+        <div class="checkbox-group">
+            <input type="checkbox" id="copyCurrentUrlHotkey">
+            <label for="copyCurrentUrlHotkey">Copy current page URL (Cmd+Shift+C)</label>
+        </div>
         
         <div class="button-group">
             <button id="Defaults">Restore Defaults</button>
             <a href="#" id="shortcutsLink">Change Shortcuts</a>
+        </div>
+
+        <div class="import-export">
+            <label for="settingsJson">Import / Export settings (JSON)</label>
+            <textarea id="settingsJson" placeholder="{ ... }"></textarea>
+            <div class="import-export-buttons">
+                <button id="exportSettings">Export</button>
+                <button id="importSettings">Import</button>
+            </div>
+            <div id="importExportStatus" class="status-text"></div>
         </div>
     </div>
     <script src="options.js"></script>

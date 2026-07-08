@@ -9,7 +9,8 @@ function getDefaultSettings() {
         "openOnLeft": false,
         "openInBackground": false,
         "openURLDirectly": false,
-        "copyLinkOnHover": true
+        "copyLinkOnHover": true,
+        "copyCurrentUrlHotkey": true
     };
 }
 
@@ -25,9 +26,8 @@ function validURL(str) {
 
 chrome.runtime.onInstalled.addListener(() => {
     chrome.storage.sync.get('dict', ({ dict }) => {
-        if (!dict) {
-            chrome.storage.sync.set({ dict: getDefaultSettings() });
-        }
+        // Merge so settings added in newer versions get their defaults on update
+        chrome.storage.sync.set({ dict: Object.assign(getDefaultSettings(), dict) });
     });
 });
 
