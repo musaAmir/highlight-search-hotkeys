@@ -32,6 +32,9 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {
+    // Chrome passes no tab when the shortcut fires outside a page, e.g. in DevTools
+    if (!tab || tab.id === undefined) { return; }
+
     chrome.storage.sync.get('dict', ({ dict }) => {
         if (!dict) { return; }
 
@@ -39,7 +42,7 @@ chrome.commands.onCommand.addListener((command, tab) => {
         if (!searchURL) { return; }
 
         chrome.scripting.executeScript({
-            target: { tabId: tab.id },
+            target: { tabId: tab.id, allFrames: true },
             function: () => window.getSelection().toString()
         }, (injectionResults) => {
             if (chrome.runtime.lastError) {
@@ -47,13 +50,14 @@ chrome.commands.onCommand.addListener((command, tab) => {
                 return;
             }
             if (injectionResults && injectionResults.length > 0) {
-                const selectedText = injectionResults[0].result;
+                // The selection can be inside an iframe, so take the first frame that has one
+                const selectedText = injectionResults.map(r => (r.result || '').trim()).find(Boolean);
                 if (selectedText) {
                     let targetURL;
                     if (dict.openURLDirectly && validURL(selectedText)) {
-                        targetURL = selectedText.startsWith("http") ? selectedText : "https://" + selectedText;
+                        targetURL = /^https?:\/\//i.test(selectedText) ? selectedText : "https://" + selectedText;
                     } else {
-                        targetURL = searchURL + selectedText;
+                        targetURL = searchURL + encodeURIComponent(selectedText);
                     }
 
                     if (dict.openNewTab) {
