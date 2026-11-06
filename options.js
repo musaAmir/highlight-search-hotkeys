@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        if (typeof parsed !== "object" || parsed === null) {
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
             setImportExportStatus("Invalid settings format.");
             return;
         }
