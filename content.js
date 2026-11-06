@@ -3,8 +3,15 @@ chrome.storage.sync.get('dict', ({ dict }) => {
         return;
     }
 
-    const settings = dict;
+    let settings = dict;
     let hoveredLink = null;
+
+    // Apply changes from the options page to tabs that are already open
+    chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'sync' && changes.dict && changes.dict.newValue) {
+            settings = changes.dict.newValue;
+        }
+    });
 
     function isInputField(element) {
         if (!element || !element.tagName) return false;
@@ -21,20 +28,42 @@ chrome.storage.sync.get('dict', ({ dict }) => {
         );
     }
 
-    // Track hovered link for copy-on-hover
-    if (settings.copyLinkOnHover) {
-        document.addEventListener('mouseover', (event) => {
-            let target = event.target;
-            while (target && target.tagName !== 'A') {
-                target = target.parentElement;
-            }
-            hoveredLink = target && target.href ? target : null;
-        });
+    // navigator.clipboard only exists on https pages, so http pages use the older route
+    function copyText(text) {
+        if (navigator.clipboard) {
+            return navigator.clipboard.writeText(text);
+        }
+        const previousFocus = document.activeElement;
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        const copied = document.execCommand('copy');
+        area.remove();
+        if (previousFocus && previousFocus.focus) {
+            previousFocus.focus();
+        }
+        return copied ? Promise.resolve() : Promise.reject(new Error('Copy failed'));
     }
+
+    // Track hovered link for copy-on-hover
+    document.addEventListener('mouseover', (event) => {
+        let target = event.target;
+        while (target && target.tagName !== 'A') {
+            target = target.parentElement;
+        }
+        hoveredLink = target && target.href ? target : null;
+    });
+    document.documentElement.addEventListener('mouseleave', () => {
+        hoveredLink = null;
+    });
 
     document.addEventListener('keydown', (event) => {
         // Don't interfere with normal typing/shortcuts inside input areas
-        if (isInputField(event.target)) {
+        // composedPath()[0] is the real element, even inside a shadow root
+        if (isInputField(event.composedPath()[0])) {
             return;
         }
 
@@ -51,12 +80,14 @@ chrome.storage.sync.get('dict', ({ dict }) => {
         if (
             settings.copyLinkOnHover &&
             hoveredLink &&
+            hoveredLink.isConnected &&
+            !window.getSelection().toString() && // Selected text gets the normal copy
             (isMeta || isCtrl) &&
             !event.shiftKey &&
             key === 'c'
         ) {
             event.preventDefault();
-            navigator.clipboard.writeText(hoveredLink.href).then(() => {
+            copyText(hoveredLink.href).then(() => {
                 showToast('Copied link');
             }).catch(() => {
                 showToast('Could not copy link');
@@ -73,7 +104,7 @@ chrome.storage.sync.get('dict', ({ dict }) => {
         ) {
             event.preventDefault();
             const url = window.location.href;
-            navigator.clipboard.writeText(url).then(() => {
+            copyText(url).then(() => {
                 showToast('Copied current URL');
             }).catch(() => {
                 showToast('Could not copy URL');
