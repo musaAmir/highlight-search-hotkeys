@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8">
     <title>Hotkeys for Search</title>
     <link rel="stylesheet" type="text/css" href="options.css">
 </head>
 <body>
     <div class="container">
         <h2>Hotkeys for Search</h2>
+        <p class="hint">Select text and press a shortcut. The text is added at the end of the address, or where you write <code>%s</code>, as in <code>example.com/find?q=%s&amp;lang=en</code>.</p>
         
         <div class="input-group">
             <label for="search1">Search Engine 1 (<span id="shortcut1" class="shortcut"></span>)</label>
@@ -55,7 +57,7 @@
 
         <div class="checkbox-group">
             <input type="checkbox" id="copyCurrentUrlHotkey">
-            <label for="copyCurrentUrlHotkey">Copy current page URL (Cmd+Shift+C)</label>
+            <label for="copyCurrentUrlHotkey">Copy current page URL (Cmd/Ctrl+Shift+C)</label>
         </div>
         
         <div class="button-group">
@@ -70,9 +72,11 @@
                 <button id="exportSettings">Export</button>
                 <button id="importSettings">Import</button>
             </div>
-            <div id="importExportStatus" class="status-text"></div>
+            <div id="importExportStatus" class="status-text" role="status"></div>
         </div>
+        <div id="saveStatus" class="status-text error" role="alert"></div>
     </div>
+    <script src="defaults.js"></script>
     <script src="options.js"></script>
 </body>
 </html>

@@ -16,7 +16,7 @@ Default shortcuts:
 | Alt+A    | Google Images |
 | Alt+S    | YouTube |
 
-Search websites and shortcuts are customizable from the extension's settings.
+Search websites and shortcuts are customizable from the extension's settings. The selected text is added at the end of the address, or where you write `%s`, for example `https://example.com/find?q=%s&lang=en`.
 
 ## More features
 
@@ -24,6 +24,10 @@ Search websites and shortcuts are customizable from the extension's settings.
 - Copy a link by hovering over it and pressing Cmd/Ctrl+C.
 - Copy the current page URL with Cmd/Ctrl+Shift+C.
 - Import and export your settings as JSON.
+
+## Tests
+
+`npm install` and `npm test` (only needed for development, leave `node_modules` out of the store upload).
 
 ## Credits
 
