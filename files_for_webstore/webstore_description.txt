@@ -12,6 +12,7 @@ The target search websites and keyboard shortcuts can be changed from the extens
 
 More features:
 - Open selected text as a URL directly.
+- Write %s in a search address to choose where the text goes.
 - Copy a link by hovering over it and pressing Cmd/Ctrl+C.
 - Copy the current page URL with Cmd/Ctrl+Shift+C.
 - Import and export your settings as JSON.
