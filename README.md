@@ -29,6 +29,8 @@ Search websites and shortcuts are customizable from the extension's settings. Th
 
 `npm install` and `npm test` (only needed for development, leave `node_modules` out of the store upload).
 
+GitHub also runs `npm run test:browser` on every pull request: it loads the extension in Chromium and presses real keys. See `.github/workflows/test.yml` for what it needs.
+
 ## Credits
 
 Originally forked from [Juuso-h/hotkeys-for-search](https://github.com/Juuso-h/hotkeys-for-search).
