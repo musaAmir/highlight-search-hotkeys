@@ -1,3 +1,5 @@
 *.zip
 .DS_Store
 *.sync-conflict-*
+node_modules/
+package-lock.json

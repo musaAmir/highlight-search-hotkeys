@@ -1,15 +1,11 @@
 chrome.storage.sync.get('dict', ({ dict }) => {
-    if (!dict) {
-        return;
-    }
-
-    let settings = dict;
+    let settings = sanitizeSettings(dict);
     let hoveredLink = null;
 
     // Apply changes from the options page to tabs that are already open
     chrome.storage.onChanged.addListener((changes, area) => {
         if (area === 'sync' && changes.dict && changes.dict.newValue) {
-            settings = changes.dict.newValue;
+            settings = sanitizeSettings(changes.dict.newValue);
         }
     });
 
@@ -61,6 +57,11 @@ chrome.storage.sync.get('dict', ({ dict }) => {
     });
 
     document.addEventListener('keydown', (event) => {
+        // Only real key presses may write to the clipboard, not events made up by the page
+        if (!event.isTrusted || event.repeat) {
+            return;
+        }
+
         // Don't interfere with normal typing/shortcuts inside input areas
         // composedPath()[0] is the real element, even inside a shadow root
         if (isInputField(event.composedPath()[0])) {

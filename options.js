@@ -18,23 +18,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const importSettingsButton = document.getElementById("importSettings");
     const settingsJsonTextarea = document.getElementById("settingsJson");
     const importExportStatus = document.getElementById("importExportStatus");
+    const saveStatus = document.getElementById("saveStatus");
 
     // --- Functions ---
-
-    function getDefaultSettings() {
-        return {
-            "search1": "https://www.google.com/search?q=",
-            "search2": "https://en.wikipedia.org/wiki/Special:Search/",
-            "search3": "https://www.google.com/search?&tbm=isch&q=",
-            "search4": "https://www.youtube.com/results?search_query=",
-            "openNewTab": true,
-            "openOnLeft": false,
-            "openInBackground": false,
-            "openURLDirectly": false,
-            "copyLinkOnHover": true,
-            "copyCurrentUrlHotkey": true
-        };
-    }
 
     // Toggles the disabled state of sub-options for "Open in new tab"
     function enableNewTabSettings() {
@@ -45,8 +31,18 @@ document.addEventListener('DOMContentLoaded', function() {
         openInBackgroundLabel.classList.toggle("disabled", !isNewTabEnabled);
     }
 
+    // Chrome allows about 120 saves a minute and drops the rest, so typing an address
+    // must not save on every letter
+    let pendingSave = null;
+    function saveSettingsSoon() {
+        clearTimeout(pendingSave);
+        pendingSave = setTimeout(saveSettings, 400);
+    }
+
     // Saves all current settings from the form to chrome.storage
     function saveSettings() {
+        clearTimeout(pendingSave);
+        pendingSave = null;
         const settings = {
             "search1": search1Input.value,
             "search2": search2Input.value,
@@ -59,7 +55,10 @@ document.addEventListener('DOMContentLoaded', function() {
             "copyLinkOnHover": copyLinkOnHoverCheckbox.checked,
             "copyCurrentUrlHotkey": copyCurrentUrlHotkeyCheckbox.checked
         };
-        chrome.storage.sync.set({ 'dict': settings });
+        chrome.storage.sync.set({ 'dict': settings }, () => {
+            const error = chrome.runtime.lastError;
+            saveStatus.textContent = error ? `Settings were not saved: ${error.message}` : "";
+        });
     }
 
     // Populates the form with settings
@@ -84,7 +83,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function exportSettings() {
         chrome.storage.sync.get('dict', storageData => {
-            const settings = storageData.dict || getDefaultSettings();
+            const settings = sanitizeSettings(storageData.dict);
             const json = JSON.stringify(settings, null, 2);
             settingsJsonTextarea.value = json;
 
@@ -118,9 +117,15 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
 
-        const mergedSettings = Object.assign(getDefaultSettings(), parsed);
+        const mergedSettings = sanitizeSettings(parsed);
+        clearTimeout(pendingSave);
+        pendingSave = null;
 
         chrome.storage.sync.set({ 'dict': mergedSettings }, () => {
+            if (chrome.runtime.lastError) {
+                setImportExportStatus(`Settings were not imported: ${chrome.runtime.lastError.message}`);
+                return;
+            }
             populateOptions(mergedSettings);
             setImportExportStatus("Settings imported successfully.");
         });
@@ -151,8 +156,15 @@ document.addEventListener('DOMContentLoaded', function() {
         openURLDirectlyCheckbox, copyLinkOnHoverCheckbox, copyCurrentUrlHotkeyCheckbox
     ];
     inputs.forEach(input => {
-        const eventType = input.type === 'checkbox' ? 'change' : 'input';
-        input.addEventListener(eventType, saveSettings);
+        if (input.type !== 'checkbox') {
+            input.addEventListener('input', saveSettingsSoon);
+        }
+        input.addEventListener('change', saveSettings);
+    });
+
+    // The popup closes as soon as it loses focus, so save what is still waiting
+    window.addEventListener('pagehide', () => {
+        if (pendingSave !== null) saveSettings();
     });
 
     if (exportSettingsButton) {
@@ -176,7 +188,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Get stored settings and populate the options page
     chrome.storage.sync.get('dict', storageData => {
         // Merge so settings added in newer versions get their defaults
-        const settings = Object.assign(getDefaultSettings(), storageData.dict);
-        populateOptions(settings);
+        populateOptions(sanitizeSettings(storageData.dict));
     });
 });
